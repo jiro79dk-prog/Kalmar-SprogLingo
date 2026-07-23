@@ -16,37 +16,51 @@ import { SparkleEffect } from './components/Effects';
 import { AdminDashboard } from './components/AdminDashboard';
 
 export default function App() {
-  const [userName, setUserName] = useState(() => localStorage.getItem('sproglingo_user') || '');
-  const [userAvatar, setUserAvatar] = useState(() => localStorage.getItem('sproglingo_avatar') || '🦊');
-  const [isOnboarded, setIsOnboarded] = useState(() => localStorage.getItem('sproglingo_onboarded') === 'true');
+  // Migrate old sproglingo_ keys to kalmar_sproglingo_ to preserve user data under new namespace
+  useState(() => {
+    const keys = [
+      'user', 'avatar', 'onboarded', 'grade', 'scores', 'streak', 'last_play', 'history', 'achievements', 'font', 'dyslexic', 'dark'
+    ];
+    keys.forEach(key => {
+      const oldVal = localStorage.getItem(`sproglingo_${key}`);
+      if (oldVal !== null && localStorage.getItem(`kalmar_sproglingo_${key}`) === null) {
+        localStorage.setItem(`kalmar_sproglingo_${key}`, oldVal);
+      }
+    });
+    return null;
+  });
+
+  const [userName, setUserName] = useState(() => localStorage.getItem('kalmar_sproglingo_user') || '');
+  const [userAvatar, setUserAvatar] = useState(() => localStorage.getItem('kalmar_sproglingo_avatar') || '🦊');
+  const [isOnboarded, setIsOnboarded] = useState(() => localStorage.getItem('kalmar_sproglingo_onboarded') === 'true');
   const [selectedGameType, setSelectedGameType] = useState<GameType | 'Random'>('Random');
   const [currentGrade, setCurrentGrade] = useState<Grade>(() => {
-    const saved = localStorage.getItem('sproglingo_grade');
+    const saved = localStorage.getItem('kalmar_sproglingo_grade');
     return saved ? parseInt(saved) as Grade : 2;
   });
   const [currentLanguage, setCurrentLanguage] = useState<Language>('Dansk');
   const [isChallengeMode, setIsChallengeMode] = useState(false);
   const [scores, setScores] = useState<Record<Language, number>>(() => {
-    const saved = localStorage.getItem('sproglingo_scores');
+    const saved = localStorage.getItem('kalmar_sproglingo_scores');
     return saved ? JSON.parse(saved) : { 'Dansk': 0, 'Engelsk': 0, 'Tysk': 0, 'Fransk': 0, 'Spansk': 0 };
   });
-  const [streak, setStreak] = useState(() => parseInt(localStorage.getItem('sproglingo_streak') || '0'));
-  const [lastPlayDate, setLastPlayDate] = useState(() => localStorage.getItem('sproglingo_last_play') || '');
+  const [streak, setStreak] = useState(() => parseInt(localStorage.getItem('kalmar_sproglingo_streak') || '0'));
+  const [lastPlayDate, setLastPlayDate] = useState(() => localStorage.getItem('kalmar_sproglingo_last_play') || '');
   const [history, setHistory] = useState<any[]>(() => {
-    const saved = localStorage.getItem('sproglingo_history');
+    const saved = localStorage.getItem('kalmar_sproglingo_history');
     return saved ? JSON.parse(saved) : [];
   });
   const [unlockedAchievements, setUnlockedAchievements] = useState<string[]>(() => {
-    const saved = localStorage.getItem('sproglingo_achievements');
+    const saved = localStorage.getItem('kalmar_sproglingo_achievements');
     return saved ? JSON.parse(saved) : [];
   });
   const [fontSize, setFontSize] = useState(() => {
-    const saved = localStorage.getItem('sproglingo_font');
+    const saved = localStorage.getItem('kalmar_sproglingo_font');
     return saved ? parseInt(saved) : 100;
   });
 
-  const [isDyslexicMode, setIsDyslexicMode] = useState(() => localStorage.getItem('sproglingo_dyslexic') === 'true');
-  const [isDarkMode, setIsDarkMode] = useState(() => localStorage.getItem('sproglingo_dark') === 'true');
+  const [isDyslexicMode, setIsDyslexicMode] = useState(() => localStorage.getItem('kalmar_sproglingo_dyslexic') === 'true');
+  const [isDarkMode, setIsDarkMode] = useState(() => localStorage.getItem('kalmar_sproglingo_dark') === 'true');
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
@@ -56,18 +70,18 @@ export default function App() {
     }
   }, []);
 
-  useEffect(() => { localStorage.setItem('sproglingo_dyslexic', isDyslexicMode.toString()); }, [isDyslexicMode]);
-  useEffect(() => { localStorage.setItem('sproglingo_dark', isDarkMode.toString()); }, [isDarkMode]);
-  useEffect(() => { localStorage.setItem('sproglingo_grade', currentGrade.toString()); }, [currentGrade]);
-  useEffect(() => { localStorage.setItem('sproglingo_user', userName); }, [userName]);
-  useEffect(() => { localStorage.setItem('sproglingo_avatar', userAvatar); }, [userAvatar]);
-  useEffect(() => { localStorage.setItem('sproglingo_onboarded', isOnboarded.toString()); }, [isOnboarded]);
-  useEffect(() => { localStorage.setItem('sproglingo_scores', JSON.stringify(scores)); }, [scores]);
-  useEffect(() => { localStorage.setItem('sproglingo_streak', streak.toString()); }, [streak]);
-  useEffect(() => { localStorage.setItem('sproglingo_last_play', lastPlayDate); }, [lastPlayDate]);
-  useEffect(() => { localStorage.setItem('sproglingo_history', JSON.stringify(history)); }, [history]);
-  useEffect(() => { localStorage.setItem('sproglingo_achievements', JSON.stringify(unlockedAchievements)); }, [unlockedAchievements]);
-  useEffect(() => { localStorage.setItem('sproglingo_font', fontSize.toString()); }, [fontSize]);
+  useEffect(() => { localStorage.setItem('kalmar_sproglingo_dyslexic', isDyslexicMode.toString()); }, [isDyslexicMode]);
+  useEffect(() => { localStorage.setItem('kalmar_sproglingo_dark', isDarkMode.toString()); }, [isDarkMode]);
+  useEffect(() => { localStorage.setItem('kalmar_sproglingo_grade', currentGrade.toString()); }, [currentGrade]);
+  useEffect(() => { localStorage.setItem('kalmar_sproglingo_user', userName); }, [userName]);
+  useEffect(() => { localStorage.setItem('kalmar_sproglingo_avatar', userAvatar); }, [userAvatar]);
+  useEffect(() => { localStorage.setItem('kalmar_sproglingo_onboarded', isOnboarded.toString()); }, [isOnboarded]);
+  useEffect(() => { localStorage.setItem('kalmar_sproglingo_scores', JSON.stringify(scores)); }, [scores]);
+  useEffect(() => { localStorage.setItem('kalmar_sproglingo_streak', streak.toString()); }, [streak]);
+  useEffect(() => { localStorage.setItem('kalmar_sproglingo_last_play', lastPlayDate); }, [lastPlayDate]);
+  useEffect(() => { localStorage.setItem('kalmar_sproglingo_history', JSON.stringify(history)); }, [history]);
+  useEffect(() => { localStorage.setItem('kalmar_sproglingo_achievements', JSON.stringify(unlockedAchievements)); }, [unlockedAchievements]);
+  useEffect(() => { localStorage.setItem('kalmar_sproglingo_font', fontSize.toString()); }, [fontSize]);
 
   const [gameState, setGameState] = useState<'lobby' | 'playing' | 'loading'>('lobby');
   const [contents, setContents] = useState<GameContent[]>([]);
