@@ -14,6 +14,8 @@ import { Lobby } from './components/Lobby';
 import { GameContainer } from './components/GameContainer';
 import { SparkleEffect } from './components/Effects';
 import { AdminDashboard } from './components/AdminDashboard';
+import { checkUserGeoLocation, GeoLocationResult } from './services/geoService';
+import { GeoBlockedScreen } from './components/GeoBlockedScreen';
 
 export default function App() {
   // Migrate old sproglingo_ keys to kalmar_sproglingo_ to preserve user data under new namespace
@@ -62,6 +64,19 @@ export default function App() {
   const [isDyslexicMode, setIsDyslexicMode] = useState(() => localStorage.getItem('kalmar_sproglingo_dyslexic') === 'true');
   const [isDarkMode, setIsDarkMode] = useState(() => localStorage.getItem('kalmar_sproglingo_dark') === 'true');
   const [isAdmin, setIsAdmin] = useState(false);
+  const [geoInfo, setGeoInfo] = useState<GeoLocationResult | null>(null);
+  const [isGeoChecking, setIsGeoChecking] = useState(true);
+
+  const recheckGeo = useCallback(async () => {
+    setIsGeoChecking(true);
+    const result = await checkUserGeoLocation();
+    setGeoInfo(result);
+    setIsGeoChecking(false);
+  }, []);
+
+  useEffect(() => {
+    recheckGeo();
+  }, [recheckGeo]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -194,6 +209,17 @@ export default function App() {
     setFeedback({ message: hint, type: 'error' });
     setTimeout(() => setFeedback(null), 3000);
   }, []);
+
+  if (!isGeoChecking && geoInfo && !geoInfo.isDenmark && !isAdmin) {
+    return (
+      <GeoBlockedScreen 
+        geoInfo={geoInfo}
+        onRetry={recheckGeo}
+        onAdminLoginRequested={() => setIsAdmin(true)}
+        isDarkMode={isDarkMode}
+      />
+    );
+  }
 
   return (
     <div className={`min-h-screen ${isDyslexicMode ? 'dyslexic-mode' : 'font-sans'} ${isDarkMode ? 'dark-mode bg-slate-950' : isDyslexicMode ? 'bg-[#FAF9F6]' : 'bg-gradient-to-br from-[#E0F2FE] via-[#F5F3FF] to-[#ECFDF5]'} transition-all`} style={{ fontSize: `${fontSize}%` }}>

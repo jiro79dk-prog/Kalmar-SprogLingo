@@ -18,7 +18,10 @@ import {
   AlertTriangle,
   Zap,
   Clock,
-  HardDrive
+  HardDrive,
+  Globe2,
+  MapPin,
+  ShieldAlert
 } from 'lucide-react';
 import { 
   DatabaseConfig, 
@@ -30,6 +33,7 @@ import {
   getMigrationHistory,
   MigrationStepLog
 } from '../services/databaseService';
+import { getSimulatedCountry, setSimulatedCountry, isGeoBypassed, setGeoBypass } from '../services/geoService';
 
 interface DatabaseMigrationPanelProps {
   isDarkMode: boolean;
@@ -53,6 +57,20 @@ export const DatabaseMigrationPanel = ({ isDarkMode, onDatabaseChanged }: Databa
   // Status & Testing state
   const [isTestingConn, setIsTestingConn] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string; latencyMs?: number } | null>(null);
+
+  // Geo-fencing state
+  const [simulatedCountry, setSimCountryState] = useState<string | null>(() => getSimulatedCountry());
+  const [geoBypassActive, setGeoBypassState] = useState<boolean>(() => isGeoBypassed());
+
+  const handleSimulateCountry = (country: string | null) => {
+    setSimulatedCountry(country);
+    setSimCountryState(country);
+  };
+
+  const handleToggleBypass = (enabled: boolean) => {
+    setGeoBypass(enabled);
+    setGeoBypassState(enabled);
+  };
 
   // Migration Execution State
   const [isMigrating, setIsMigrating] = useState(false);
@@ -250,6 +268,78 @@ export const DatabaseMigrationPanel = ({ isDarkMode, onDatabaseChanged }: Databa
             <span className="text-[10px] font-black uppercase tracking-widest text-indigo-400 block mb-1">SSL Kryptering</span>
             <span className="text-xs font-mono font-bold text-emerald-500 block">{activeConfig.ssl ? 'Aktiv (TLS)' : 'Deaktiveret'}</span>
           </div>
+        </div>
+      </div>
+
+      {/* Geo-fencing Settings Card */}
+      <div className={`p-6 md:p-8 rounded-3xl border shadow-sm ${
+        isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-white'
+      }`}>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <div className="flex items-center gap-3">
+            <div className="p-3 bg-red-600 text-white rounded-2xl shadow-md shadow-red-100">
+              <Globe2 size={24} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
+                <span className="text-[10px] font-black uppercase tracking-widest text-red-500">Geografisk Adgangskontrol</span>
+              </div>
+              <h3 className={`text-lg font-black mt-0.5 ${isDarkMode ? 'text-white' : 'text-indigo-900'}`}>
+                Danmark Geo-fencing (IP Begrænsning) 🇩🇰
+              </h3>
+            </div>
+          </div>
+
+          <div className="px-4 py-2 bg-emerald-50 border border-emerald-100 text-emerald-700 rounded-2xl text-xs font-black flex items-center gap-2">
+            <ShieldCheck size={16} />
+            Aktiv (Kun Danmark Tilladt)
+          </div>
+        </div>
+
+        <p className="text-xs text-slate-500 mb-6 leading-relaxed">
+          Systemet tjekker automatisk alle besøgendes IP-adresse ved opstart. Brugere placeret udenfor Danmark møder en venlig spærreskærm. Som administrator kan du her simulere andre lande eller aktivere bypass for at teste opførslen.
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <button
+            type="button"
+            onClick={() => handleSimulateCountry('DK')}
+            className={`p-4 rounded-2xl border text-left transition-all ${
+              simulatedCountry === 'DK'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-900 shadow-sm'
+                : isDarkMode ? 'bg-slate-800/40 border-slate-800 text-slate-300' : 'bg-slate-50 border-slate-100 text-slate-700'
+            }`}
+          >
+            <span className="text-xs font-black block">🇩🇰 Simuler Danmark (DK)</span>
+            <span className="text-[10px] opacity-70 block mt-1">Normal ubegrænset adgang til alle spil</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSimulateCountry('US')}
+            className={`p-4 rounded-2xl border text-left transition-all ${
+              simulatedCountry === 'US' || simulatedCountry === 'DE'
+                ? 'bg-red-50 border-red-200 text-red-900 shadow-sm'
+                : isDarkMode ? 'bg-slate-800/40 border-slate-800 text-slate-300' : 'bg-slate-50 border-slate-100 text-slate-700'
+            }`}
+          >
+            <span className="text-xs font-black block">🌍 Simuler Udlandet (f.eks. US)</span>
+            <span className="text-[10px] opacity-70 block mt-1">Tester spærreskærmen for udenlandske brugere</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSimulateCountry(null)}
+            className={`p-4 rounded-2xl border text-left transition-all ${
+              simulatedCountry === null
+                ? 'bg-indigo-50 border-indigo-200 text-indigo-900 shadow-sm'
+                : isDarkMode ? 'bg-slate-800/40 border-slate-800 text-slate-300' : 'bg-slate-50 border-slate-100 text-slate-700'
+            }`}
+          >
+            <span className="text-xs font-black block">📡 Brug Rigtig Live IP Check</span>
+            <span className="text-[10px] opacity-70 block mt-1">Nulstil simulering og brug ægte GeoIP</span>
+          </button>
         </div>
       </div>
 
