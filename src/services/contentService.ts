@@ -4,6 +4,7 @@
  */
 
 import { GameContent, GameType, Language, Grade } from "../types.ts";
+import { shuffleArray } from "../utils/shuffle.ts";
 import { MATCH_DATA } from "../components/games/Match/data.ts";
 import { AUDIO_DATA } from "../components/games/Audio/data.ts";
 import { GRAMMAR_DATA } from "../components/games/Grammar/data.ts";
@@ -44,7 +45,7 @@ export async function generateGameContent(
   }
 
   // Shuffle og returner op til 20 opgaver pr. session
-  return results.sort(() => Math.random() - 0.5).slice(0, 20);
+  return shuffleArray(results).slice(0, 20);
 }
 
 export function getAvailableGameTypes(language: Language): GameType[] {

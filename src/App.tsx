@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { Languages, Trophy, Zap, Settings, Moon, Sun } from 'lucide-react';
 import { Language, Grade, GameContent, GameType } from './types';
@@ -78,12 +78,13 @@ export default function App() {
     recheckGeo();
   }, [recheckGeo]);
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('admin') === 'true') {
-      setIsAdmin(true);
-    }
-  }, []);
+  // NOTE: This used to also flip `isAdmin` from a `?admin=true` URL parameter, with no
+  // password check at all. Since `isAdmin` was also used to exempt visitors from the
+  // Denmark-only geo-block below, that meant anyone could bypass the restriction just by
+  // typing a URL. `isAdmin` is now only ever set by clicking "Admin Portal" in the Lobby
+  // (which itself is only reachable once the geo-check has already passed) and no longer
+  // affects the geo-block at all — the geo-block's own password-protected bypass in
+  // GeoBlockedScreen is the only way past it.
 
   useEffect(() => { localStorage.setItem('kalmar_sproglingo_dyslexic', isDyslexicMode.toString()); }, [isDyslexicMode]);
   useEffect(() => { localStorage.setItem('kalmar_sproglingo_dark', isDarkMode.toString()); }, [isDarkMode]);
@@ -103,10 +104,15 @@ export default function App() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [wrongAttempts, setWrongAttempts] = useState(0);
   const [feedback, setFeedback] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
+  // Running total for the level currently being played. Used instead of a single question's
+  // points when we record the session to history (see handleCorrect below) — previously the
+  // history entry only ever recorded the score of the *last* question answered.
+  const sessionPointsRef = useRef(0);
 
   const startLevel = async (overrideType?: GameType | 'Random', overrideGrade?: Grade) => {
     setGameState('loading');
     setWrongAttempts(0);
+    sessionPointsRef.current = 0;
     const typeToUse = overrideType || selectedGameType;
     const gradeToUseBase = overrideGrade !== undefined ? overrideGrade : currentGrade;
     const gradeToUse = isChallengeMode ? Math.min(gradeToUseBase + 1, 10) as Grade : gradeToUseBase;
@@ -139,7 +145,8 @@ export default function App() {
     }
     
     const points = Math.max(1, Math.round(basePoints));
-    
+    sessionPointsRef.current += points;
+
     setScores(prev => ({ ...prev, [currentLanguage]: prev[currentLanguage] + points }));
     setFeedback({ message: `Flot! + ${points} point!`, type: 'success' });
     
@@ -158,26 +165,25 @@ export default function App() {
         // Handle Game Completion
         const today = new Date().toISOString().split('T')[0];
         
-        // Streak logic
+        // Streak logic. `newStreakValue` is computed locally (rather than read back from the
+        // `streak` state var) so the achievement check right below always sees today's
+        // up-to-date streak instead of a possibly-stale value from before this update.
+        let newStreakValue = streak;
         if (lastPlayDate !== today) {
           const yesterday = new Date();
           yesterday.setDate(yesterday.getDate() - 1);
           const yesterdayStr = yesterday.toISOString().split('T')[0];
-          
-          if (lastPlayDate === yesterdayStr) {
-            setStreak(prev => prev + 1);
-          } else {
-            setStreak(1);
-          }
+
+          newStreakValue = lastPlayDate === yesterdayStr ? streak + 1 : 1;
+          setStreak(newStreakValue);
           setLastPlayDate(today);
         }
 
-        // History entry
-        const sessionPoints = points; // Actually we should sum them, but here it's per item. 
-        // Better: let's track session score? Or just the fact it's completed.
+        // History entry — records the total points earned across the whole level, not just
+        // the last question answered.
         setHistory(prev => [...prev, {
           date: today,
-          score: points,
+          score: sessionPointsRef.current,
           language: currentLanguage,
           type: contents[0].type
         }].slice(-50)); // Keep last 50
@@ -185,7 +191,8 @@ export default function App() {
         // Achievement checks
         const newUnlocks: string[] = [];
         if (unlockedAchievements.length === 0) newUnlocks.push('first_win');
-        if (streak >= 2 && !unlockedAchievements.includes('streak_3')) newUnlocks.push('streak_3');
+        // streak_3 ("Spil 3 dage i træk") should fire once the streak reaches 3 days, not 2.
+        if (newStreakValue >= 3 && !unlockedAchievements.includes('streak_3')) newUnlocks.push('streak_3');
         if (scores[currentLanguage] >= 100 && !unlockedAchievements.includes('points_100')) newUnlocks.push('points_100');
         if (isChallengeMode && !unlockedAchievements.includes('challenge_master')) newUnlocks.push('challenge_master');
         
@@ -201,7 +208,10 @@ export default function App() {
         setFeedback({ message: "Level gennemført!", type: 'info' });
       }
     }, 1500);
-  }, [currentIndex, contents, currentLanguage, isChallengeMode, wrongAttempts]);
+    // `streak`, `lastPlayDate`, `scores`, and `unlockedAchievements` are included below so the
+    // game-completion logic above always reads current values instead of a stale snapshot from
+    // whenever this callback was last recreated.
+  }, [currentIndex, contents, currentLanguage, isChallengeMode, wrongAttempts, streak, lastPlayDate, scores, unlockedAchievements]);
 
   const handleWrong = useCallback((hint: string) => {
     setWrongAttempts(prev => prev + 1);
@@ -210,12 +220,14 @@ export default function App() {
     setTimeout(() => setFeedback(null), 3000);
   }, []);
 
-  if (!isGeoChecking && geoInfo && !geoInfo.isDenmark && !isAdmin) {
+  // `isAdmin` intentionally no longer exempts a visitor from the geo-block (see note above) —
+  // the only way past this screen is GeoBlockedScreen's own password-protected bypass, which
+  // calls `recheckGeo` once it has set a bypass flag that `checkUserGeoLocation` recognizes.
+  if (!isGeoChecking && geoInfo && !geoInfo.isDenmark) {
     return (
-      <GeoBlockedScreen 
+      <GeoBlockedScreen
         geoInfo={geoInfo}
         onRetry={recheckGeo}
-        onAdminLoginRequested={() => setIsAdmin(true)}
         isDarkMode={isDarkMode}
       />
     );

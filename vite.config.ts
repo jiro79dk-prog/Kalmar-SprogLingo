@@ -33,6 +33,11 @@ export default defineConfig(({mode}) => {
     ],
     define: {
       'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
+      // Client-side-only gates for the admin dashboard and the Denmark-only geo-block bypass.
+      // See the comments next to their usage in AdminDashboard.tsx / GeoBlockedScreen.tsx —
+      // these are NOT real security since anything defined here ends up in the shipped JS.
+      'process.env.ADMIN_PASSWORD': JSON.stringify(env.ADMIN_PASSWORD),
+      'process.env.GEO_BYPASS_PASSWORD': JSON.stringify(env.GEO_BYPASS_PASSWORD),
     },
     resolve: {
       alias: {

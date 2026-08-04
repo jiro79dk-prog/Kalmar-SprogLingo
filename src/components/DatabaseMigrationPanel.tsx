@@ -193,6 +193,20 @@ export const DatabaseMigrationPanel = ({ isDarkMode, onDatabaseChanged }: Databa
 
   return (
     <div className="space-y-8">
+      {/* Simulation disclaimer — this whole panel (connection test, migration wizard, live
+          logs, history) runs entirely client-side against localStorage and setTimeout delays.
+          No network connection to any real MySQL server is ever made. The SQL schema/dump
+          download further down IS real generated SQL and safe to use — everything else here
+          is a working mockup of what a migration flow would look like. */}
+      <div className={`p-4 rounded-2xl border flex items-start gap-3 text-xs font-bold ${
+        isDarkMode ? 'bg-amber-950/30 border-amber-900/50 text-amber-300' : 'bg-amber-50 border-amber-200 text-amber-800'
+      }`}>
+        <AlertTriangle size={18} className="shrink-0 mt-0.5" />
+        <span>
+          Demo-tilstand: Denne side simulerer forbindelsestest og migrering (ingen rigtig MySQL-forbindelse oprettes, og intet forlader din browser). Konfiguration gemmes kun lokalt. SQL-dumpet nedenfor er dog rigtig, gyldig SQL og kan bruges direkte.
+        </span>
+      </div>
+
       {/* Nuværende MySQL Indstillinger Card */}
       <div className={`p-6 md:p-8 rounded-3xl border shadow-sm ${
         isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-white'

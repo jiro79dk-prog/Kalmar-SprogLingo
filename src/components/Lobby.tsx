@@ -45,6 +45,95 @@ const GAME_ICONS: Record<string, React.ReactNode> = {
   'Memory': <Brain size={24} className="text-rose-500 fill-rose-200/50" />
 };
 
+interface GameRowProps {
+  type: GameType | 'Random';
+  label: string;
+  description: string;
+  icon: React.ReactNode;
+  currentGrade: Grade;
+  selectedGameType: GameType | 'Random';
+  isDarkMode: boolean;
+  onStart: (type?: GameType | 'Random', grade?: Grade) => void;
+}
+
+// Hoisted to module scope (not defined inside Lobby) so it keeps a stable component identity
+// across Lobby re-renders. When it used to live inside Lobby's function body, React saw a new
+// component type on every Lobby re-render (toggling dark mode, opening settings, switching
+// tabs, ...) and remounted every row from scratch, silently resetting each row's local grade
+// picker back to `currentGrade`.
+const GameRow = ({ type, label, description, icon, currentGrade, selectedGameType, isDarkMode, onStart }: GameRowProps) => {
+  const [localGrade, setLocalGrade] = useState<Grade>(currentGrade);
+
+  return (
+    <div className={`flex flex-col sm:flex-row items-center gap-4 p-4 md:p-5 rounded-[2rem] border transition-all group shadow-sm ${
+      isDarkMode ? 'bg-slate-800/40 border-slate-700/60 hover:bg-slate-800/60' : 'bg-white/60 border-white hover:bg-white'
+    }`}>
+      <div className="flex items-center gap-4 flex-1 min-w-0 w-full">
+        <div className={`w-12 h-12 md:w-14 md:h-14 shrink-0 rounded-2xl flex items-center justify-center transition-all ${
+          selectedGameType === type
+            ? 'bg-indigo-600 shadow-lg shadow-indigo-100 ring-4 ring-indigo-50/10'
+            : isDarkMode ? 'bg-slate-700 shadow-sm border border-slate-600' : 'bg-indigo-50 shadow-sm border border-indigo-100'
+        }`}>
+          {selectedGameType === type ? React.cloneElement(GAME_ICONS[type] as React.ReactElement, { className: 'text-white' }) : GAME_ICONS[type] || icon}
+        </div>
+        <div className="min-w-0 flex-1">
+          <h3 className={`font-black text-base md:text-lg truncate ${isDarkMode ? 'text-slate-100' : 'text-indigo-900'}`}>{label}</h3>
+          <p className={`text-[9px] md:text-[10px] font-black uppercase tracking-wider ${isDarkMode ? 'text-slate-400' : 'text-indigo-400'}`}>{description}</p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3 w-full sm:w-auto">
+        <div className={`flex items-center gap-3 p-1 px-3 rounded-2xl shrink-0 h-12 md:h-14 border ${
+          isDarkMode ? 'bg-slate-900/50 border-slate-700' : 'bg-indigo-50/50 border-indigo-100'
+        }`}>
+          <span className={`text-[9px] font-black uppercase tracking-widest ${isDarkMode ? 'text-slate-500' : 'text-indigo-300'}`}>KLASSE</span>
+          <div className="flex items-center gap-2 md:gap-4">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setLocalGrade(prev => Math.max(0, prev - 1) as Grade);
+              }}
+              className={`w-7 h-7 md:w-8 md:h-8 flex items-center justify-center rounded-xl transition-all ${
+                isDarkMode ? 'bg-slate-800 hover:bg-slate-700 text-slate-300' : 'bg-white hover:bg-indigo-100 text-indigo-600 shadow-sm'
+              }`}
+            >
+              <ChevronLeft size={16} />
+            </button>
+
+            <div className="w-5 md:w-6 text-center">
+              <span className={`text-base md:text-lg font-black ${isDarkMode ? 'text-indigo-400' : 'text-indigo-600'}`}>
+                {localGrade === 0 ? 'BH' : localGrade}
+              </span>
+            </div>
+
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setLocalGrade(prev => Math.min(10, prev + 1) as Grade);
+              }}
+              className={`w-7 h-7 md:w-8 md:h-8 flex items-center justify-center rounded-xl transition-all ${
+                isDarkMode ? 'bg-slate-800 hover:bg-slate-700 text-slate-300' : 'bg-white hover:bg-indigo-100 text-indigo-600 shadow-sm'
+              }`}
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        </div>
+
+        <button
+          onClick={() => {
+            onStart(type, localGrade);
+          }}
+          className="flex-1 sm:flex-none sm:w-28 md:w-32 h-12 md:h-14 bg-indigo-600 text-white rounded-2xl font-black text-xs md:text-sm shadow-xl shadow-indigo-100 hover:bg-indigo-700 active:scale-95 transition-all flex items-center justify-center gap-2 group-hover:bg-indigo-500"
+        >
+          <span>SPIL</span>
+          <Play size={14} className="md:w-4 md:h-4" fill="currentColor" />
+        </button>
+      </div>
+    </div>
+  );
+};
+
 interface LobbyProps {
   currentLanguage: Language;
   setCurrentLanguage: (l: Language) => void;
@@ -196,79 +285,6 @@ export const Lobby = ({
 
   const availableGames = getAvailableGameTypes(currentLanguage);
 
-  const GameRow = ({ type, label, description, icon }: { type: GameType | 'Random', label: string, description: string, icon: React.ReactNode }) => {
-    const [localGrade, setLocalGrade] = useState<Grade>(currentGrade);
-
-    return (
-      <div className={`flex flex-col sm:flex-row items-center gap-4 p-4 md:p-5 rounded-[2rem] border transition-all group shadow-sm ${
-        isDarkMode ? 'bg-slate-800/40 border-slate-700/60 hover:bg-slate-800/60' : 'bg-white/60 border-white hover:bg-white'
-      }`}>
-        <div className="flex items-center gap-4 flex-1 min-w-0 w-full">
-          <div className={`w-12 h-12 md:w-14 md:h-14 shrink-0 rounded-2xl flex items-center justify-center transition-all ${
-            selectedGameType === type 
-              ? 'bg-indigo-600 shadow-lg shadow-indigo-100 ring-4 ring-indigo-50/10' 
-              : isDarkMode ? 'bg-slate-700 shadow-sm border border-slate-600' : 'bg-indigo-50 shadow-sm border border-indigo-100'
-          }`}>
-            {selectedGameType === type ? React.cloneElement(GAME_ICONS[type] as React.ReactElement, { className: 'text-white' }) : GAME_ICONS[type] || icon}
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className={`font-black text-base md:text-lg truncate ${isDarkMode ? 'text-slate-100' : 'text-indigo-900'}`}>{label}</h3>
-            <p className={`text-[9px] md:text-[10px] font-black uppercase tracking-wider ${isDarkMode ? 'text-slate-400' : 'text-indigo-400'}`}>{description}</p>
-          </div>
-        </div>
-        
-        <div className="flex items-center gap-3 w-full sm:w-auto">
-          <div className={`flex items-center gap-3 p-1 px-3 rounded-2xl shrink-0 h-12 md:h-14 border ${
-            isDarkMode ? 'bg-slate-900/50 border-slate-700' : 'bg-indigo-50/50 border-indigo-100'
-          }`}>
-            <span className={`text-[9px] font-black uppercase tracking-widest ${isDarkMode ? 'text-slate-500' : 'text-indigo-300'}`}>KLASSE</span>
-            <div className="flex items-center gap-2 md:gap-4">
-              <button 
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setLocalGrade(prev => Math.max(0, prev - 1) as Grade);
-                }}
-                className={`w-7 h-7 md:w-8 md:h-8 flex items-center justify-center rounded-xl transition-all ${
-                  isDarkMode ? 'bg-slate-800 hover:bg-slate-700 text-slate-300' : 'bg-white hover:bg-indigo-100 text-indigo-600 shadow-sm'
-                }`}
-              >
-                <ChevronLeft size={16} />
-              </button>
-              
-              <div className="w-5 md:w-6 text-center">
-                <span className={`text-base md:text-lg font-black ${isDarkMode ? 'text-indigo-400' : 'text-indigo-600'}`}>
-                  {localGrade === 0 ? 'BH' : localGrade}
-                </span>
-              </div>
-
-              <button 
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setLocalGrade(prev => Math.min(10, prev + 1) as Grade);
-                }}
-                className={`w-7 h-7 md:w-8 md:h-8 flex items-center justify-center rounded-xl transition-all ${
-                  isDarkMode ? 'bg-slate-800 hover:bg-slate-700 text-slate-300' : 'bg-white hover:bg-indigo-100 text-indigo-600 shadow-sm'
-                }`}
-              >
-                <ChevronRight size={16} />
-              </button>
-            </div>
-          </div>
-    
-          <button
-            onClick={() => {
-              onStart(type, localGrade);
-            }}
-            className="flex-1 sm:flex-none sm:w-28 md:w-32 h-12 md:h-14 bg-indigo-600 text-white rounded-2xl font-black text-xs md:text-sm shadow-xl shadow-indigo-100 hover:bg-indigo-700 active:scale-95 transition-all flex items-center justify-center gap-2 group-hover:bg-indigo-500"
-          >
-            <span>SPIL</span>
-            <Play size={14} className="md:w-4 md:h-4" fill="currentColor" />
-          </button>
-        </div>
-      </div>
-    );
-  };
-
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.98 }}
@@ -352,20 +368,28 @@ export const Lobby = ({
                 exit={{ opacity: 0, x: 10 }}
                 className="space-y-3"
               >
-                <GameRow 
-                  type="Random" 
-                  label="Blandet Pose" 
-                  description="Tilfældige udfordringer" 
-                  icon={<Zap size={24} />} 
+                <GameRow
+                  type="Random"
+                  label="Blandet Pose"
+                  description="Tilfældige udfordringer"
+                  icon={<Zap size={24} />}
+                  currentGrade={currentGrade}
+                  selectedGameType={selectedGameType}
+                  isDarkMode={isDarkMode}
+                  onStart={onStart}
                 />
-                
+
                 {availableGames.map(type => (
                   <div key={type}>
-                    <GameRow 
+                    <GameRow
                       type={type}
                       label={GAME_LABELS[type]}
                       description="Træn dine færdigheder"
                       icon={GAME_ICONS[type]}
+                      currentGrade={currentGrade}
+                      selectedGameType={selectedGameType}
+                      isDarkMode={isDarkMode}
+                      onStart={onStart}
                     />
                   </div>
                 ))}

@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Volume2 } from 'lucide-react';
 import { GameContent, Language } from '../../../types';
 import { soundService } from '../../../services/soundService';
+import { shuffleArray } from '../../../utils/shuffle';
 
 interface GameProps {
   content: GameContent;
@@ -37,8 +38,11 @@ export const LetterOrderGame = ({ content, language, onCorrect, onWrong }: GameP
   };
 
   useEffect(() => {
-    // Scramble letters
-    const letters = content.answer.split('').sort(() => Math.random() - 0.5);
+    // Scramble letters. Uses a real Fisher–Yates shuffle rather than `.sort(() => Math.random()
+    // - 0.5)` — that pattern is a biased shuffle that (among other things) leaves letters
+    // somewhat more likely to stay close to their original position, which is exactly the
+    // wrong bias to have when the "original position" spells out the answer.
+    const letters = shuffleArray(content.answer.split(''));
     setAvailableLetters(letters);
     setCurrentGuess('');
     
@@ -72,7 +76,7 @@ export const LetterOrderGame = ({ content, language, onCorrect, onWrong }: GameP
 
   const handleReset = () => {
     soundService.playClick();
-    setAvailableLetters(content.answer.split('').sort(() => Math.random() - 0.5));
+    setAvailableLetters(shuffleArray(content.answer.split('')));
     setCurrentGuess('');
   };
 

@@ -8,17 +8,22 @@ import { motion } from 'motion/react';
 import { ShieldAlert, RefreshCw, Lock, MapPin, Globe2, CheckCircle2 } from 'lucide-react';
 import { GeoLocationResult, setGeoBypass, setSimulatedCountry } from '../services/geoService';
 
+// NOTE: This is a client-side-only check for a static app with no backend. Anyone can read
+// this value out of the shipped JS bundle (or the public GitHub source, if it's ever
+// hardcoded), so it stops casual access but is NOT real security. Set a real value via the
+// GEO_BYPASS_PASSWORD env var (see .env.example) rather than relying on the fallback below,
+// and don't use this to gate anything actually sensitive — that needs a server-side check.
+const GEO_BYPASS_PASSWORD = process.env.GEO_BYPASS_PASSWORD || 'sprog2026';
+
 interface GeoBlockedScreenProps {
   geoInfo: GeoLocationResult;
   onRetry: () => void;
-  onAdminLoginRequested?: () => void;
   isDarkMode?: boolean;
 }
 
 export const GeoBlockedScreen: React.FC<GeoBlockedScreenProps> = ({
   geoInfo,
   onRetry,
-  onAdminLoginRequested,
   isDarkMode = false
 }) => {
   const [showAdminModal, setShowAdminModal] = useState(false);
@@ -27,7 +32,7 @@ export const GeoBlockedScreen: React.FC<GeoBlockedScreenProps> = ({
 
   const handleAdminBypassSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (adminPassword === 'sprog2026' || adminPassword === 'admin') {
+    if (adminPassword === GEO_BYPASS_PASSWORD) {
       setGeoBypass(true);
       setSimulatedCountry('DK');
       onRetry();

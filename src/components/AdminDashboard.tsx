@@ -7,6 +7,14 @@ import { LANGUAGES, GRADES, GAME_LABELS } from '../constants';
 import { DatabaseMigrationPanel } from './DatabaseMigrationPanel';
 import { getActiveDatabaseConfig } from '../services/databaseService';
 
+// NOTE: This is a client-side-only check for a static app with no backend. Anyone can read
+// this value out of the shipped JS bundle, so it stops casual access but is NOT real
+// security. Set a real value via the ADMIN_PASSWORD env var (see .env.example) rather than
+// relying on the fallback below, and don't use this to gate anything actually sensitive —
+// that needs a real server-side login.
+const ADMIN_USERNAME = 'admin';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'password';
+
 interface AdminDashboardProps {
   onExit: () => void;
   isDarkMode: boolean;
@@ -21,7 +29,7 @@ export const AdminDashboard = ({ onExit, isDarkMode }: AdminDashboardProps) => {
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (username === 'admin' && password === 'password') {
+    if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
       setIsLoggedIn(true);
       setError('');
     } else {

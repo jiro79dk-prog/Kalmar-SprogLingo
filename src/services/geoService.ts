@@ -33,12 +33,13 @@ export async function checkUserGeoLocation(): Promise<GeoLocationResult> {
     };
   }
 
-  // Check URL bypass parameter
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('bypass_geo') === 'true' || params.get('admin') === 'true') {
-    localStorage.setItem(GEO_BYPASS_KEY, 'true');
-  }
-
+  // NOTE: There used to be a `?bypass_geo=true` / `?admin=true` URL parameter here that
+  // granted a permanent bypass with no password at all. That made the Denmark-only
+  // restriction trivially defeatable by anyone who guessed the parameter name, so it has
+  // been removed. The only way to set GEO_BYPASS_KEY now is the password-protected
+  // "Admin / Udvikler Bypass Login" modal in GeoBlockedScreen, or the admin dashboard's
+  // geo-fencing controls (both still client-side checks — see the password constants in
+  // GeoBlockedScreen.tsx / AdminDashboard.tsx for the real-security caveat).
   if (localStorage.getItem(GEO_BYPASS_KEY) === 'true') {
     return {
       ip: 'Admin Bypass',

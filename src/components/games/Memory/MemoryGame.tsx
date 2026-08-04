@@ -7,6 +7,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { GameContent } from '../../../types';
 import { soundService } from '../../../services/soundService';
+import { shuffleArray } from '../../../utils/shuffle';
 
 interface MemoryCard {
   id: string;
@@ -54,7 +55,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({ content, onComplete }) =
       });
 
       // Shuffle
-      setCards(initialCards.sort(() => Math.random() - 0.5));
+      setCards(shuffleArray(initialCards));
     }
   }, [content]);
 
@@ -62,8 +63,11 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({ content, onComplete }) =
     if (flippedIndices.length === 2 || cards[index].isFlipped || cards[index].isMatched) return;
 
     soundService.playFlip();
-    const newCards = [...cards];
-    newCards[index].isFlipped = true;
+    // Build a new array of new card objects rather than mutating the existing ones in place —
+    // the previous version mutated `cards[index]` directly and only relied on `setCards`
+    // receiving a new array reference to trigger a re-render, which works today but isn't a
+    // safe pattern to build on (e.g. it would break under React.memo on a card component).
+    const newCards = cards.map((card, i) => (i === index ? { ...card, isFlipped: true } : card));
     setCards(newCards);
 
     const newFlipped = [...flippedIndices, index];
@@ -72,27 +76,27 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({ content, onComplete }) =
     if (newFlipped.length === 2) {
       setMoves(m => m + 1);
       const [first, second] = newFlipped;
-      
-      if (cards[first].pairId === cards[second].pairId) {
+
+      if (newCards[first].pairId === newCards[second].pairId) {
         // Match!
         setTimeout(() => {
-          const matchedCards = [...cards];
-          matchedCards[first].isMatched = true;
-          matchedCards[second].isMatched = true;
-          setCards(matchedCards);
+          setCards(prev => {
+            const matched = prev.map((card, i) =>
+              (i === first || i === second) ? { ...card, isMatched: true } : card
+            );
+            if (matched.every(c => c.isMatched)) {
+              onComplete(true);
+            }
+            return matched;
+          });
           setFlippedIndices([]);
-
-          if (matchedCards.every(c => c.isMatched)) {
-            onComplete(true);
-          }
         }, 500);
       } else {
         // No match
         setTimeout(() => {
-          const resetCards = [...cards];
-          resetCards[first].isFlipped = false;
-          resetCards[second].isFlipped = false;
-          setCards(resetCards);
+          setCards(prev => prev.map((card, i) =>
+            (i === first || i === second) ? { ...card, isFlipped: false } : card
+          ));
           setFlippedIndices([]);
         }, 1000);
       }
